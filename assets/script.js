@@ -38,6 +38,12 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
+    // --- Redirect "Users" button to index.php ---
+document.querySelector('btn.students').addEventListener('click', () => {
+    window.location.href = 'students.html';
+});
+
+
     const name = document.getElementById("name").value.trim();
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;

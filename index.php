@@ -13,7 +13,7 @@
       <div class="right-actions">
         <span>Welcome, GT Test Org!</span>
         <button class="btn add" id="openAddModal">Add User</button>
-        <button class="btn students">Students</button>
+        <button class="btn students"><a href="students.html">Students</a></button>
         <button class="btn logout">Logout</button>
       </div>
     </div>

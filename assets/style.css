@@ -130,3 +130,9 @@ body {
   color: #666;
   cursor: pointer;
 }
+
+button > a {
+
+  text-decoration: none;
+
+}

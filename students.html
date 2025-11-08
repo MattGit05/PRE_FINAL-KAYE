@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CRUD Application Design (PHP/MySQL Backend)</title>
+    <title>CRUD Application Design</title>
     <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -18,7 +18,6 @@
         }
         .modal {
             transition: opacity 0.3s ease, visibility 0.3s ease;
-            z-index: 50; /* Ensure modals are on top */
         }
         .modal-content {
             transform: scale(0.9);
@@ -28,12 +27,12 @@
             transform: scale(1);
         }
         /* Utility to hide the confirmation modal initially */
-        #confirmationModal {
+        #confirmationModal, #messageModal {
             visibility: hidden;
             opacity: 0;
-            z-index: 60; 
+            z-index: 50;
         }
-        #confirmationModal.open {
+        #confirmationModal.open, #messageModal.open {
             visibility: visible;
             opacity: 1;
         }
@@ -71,10 +70,10 @@
                     </tr>
                 </thead>
                 <tbody id="studentTableBody" class="bg-white divide-y divide-gray-100">
-                    <tr id="loadingRow"><td colspan="4" class="text-center py-4 text-gray-500">Loading student data...</td></tr>
+                    <!-- Dynamic student rows will be inserted here -->
                 </tbody>
             </table>
-            <p id="emptyMessage" class="mt-4 text-center text-gray-500 italic hidden">Click 'Create' to add the first student record.</p>
+            <p id="emptyMessage" class="mt-4 text-center text-gray-500 italic">Click 'Create' to add the first student record.</p>
         </div>
 
     </div>
@@ -113,7 +112,7 @@
             </div>
             
             <form id="editForm" class="space-y-4">
-                <input type="hidden" id="editStudentDocId"> <!-- This holds the student ID (Primary Key in MySQL) -->
+                <input type="hidden" id="editStudentId">
                 <div>
                     <label for="editStudentName" class="block text-sm font-medium text-gray-700">Name</label>
                     <input type="text" id="editStudentName" required class="mt-1 block w-full border border-gray-300 rounded-lg shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500">
@@ -144,91 +143,21 @@
         </div>
     </div>
 
-    <script>
-        // --- API CONFIGURATION ---
-        const API_URL = 'create_student.php'; // Path to your PHP backend file
-
-        // --- API CALL FUNCTIONS (Replacing Simulation) ---
-
-        /**
-         * Fetches all students (GET request handled by api.php's 'read' action).
-         */
-        const fetchStudents = async () => {
-            const response = await fetch(API_URL);
-            if (!response.ok) {
-                // If response is not 200-299, throw error
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            // The PHP script returns the array of students directly for a GET
-            return await response.json();
-        };
-
-        /**
-         * Creates a new student (POST request with 'create' action).
-         */
-        const createStudentApi = async (name, age) => {
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                // Send data as JSON body, including the action
-                body: JSON.stringify({ action: 'create', name, age })
-            });
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return await response.json();
-        };
-
-        /**
-         * Updates an existing student (POST request with 'update' action).
-         */
-        const updateStudentApi = async (id, name, age) => {
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ action: 'update', id, name, age })
-            });
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return await response.json();
-        };
-
-        /**
-         * Deletes a student (POST request with 'delete' action).
-         */
-        const deleteStudentApi = async (id) => {
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ action: 'delete', id })
-            });
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return await response.json();
-        };
-
-        // --- DOM CONTENT LOADED ---
-        document.addEventListener('DOMContentLoaded', async () => {
+    <script>document.addEventListener('DOMContentLoaded', () => {
             // --- General Elements ---
             const studentTableBody = document.getElementById('studentTableBody');
-            const loadingRow = document.getElementById('loadingRow');
             const emptyMessage = document.getElementById('emptyMessage');
+            let studentIdCounter = 101; // Starting ID
 
-            // --- Modals & Forms ---
+            // --- Modals ---
             const createModal = document.getElementById('createStudentModal');
             const editModal = document.getElementById('editStudentModal');
             const confirmModal = document.getElementById('confirmationModal');
+
+            // --- Forms ---
             const createForm = document.getElementById('createForm');
             const editForm = document.getElementById('editForm');
-            let currentEditingDocId = null; 
+            let currentEditingRow = null; // To hold the <tr> element being edited
 
             // --- Confirmation Modal Buttons/Elements ---
             const confirmMessage = document.getElementById('confirmMessage');
@@ -237,13 +166,13 @@
             const confirmCancelBtn = document.getElementById('confirmCancelBtn');
             const messageOkButton = document.getElementById('messageOkButton');
             const messageOkBtn = document.getElementById('messageOkBtn');
-            let confirmationCallback = null; 
+            let confirmationCallback = null; // Function to execute on confirmation
 
             // --- UTILITY FUNCTIONS ---
 
             const openModal = (modalElement) => {
                 modalElement.classList.remove('hidden');
-                setTimeout(() => modalElement.classList.add('open'), 10);
+                setTimeout(() => modalElement.classList.add('open'), 10); // Slight delay for transition
             };
 
             const closeModal = (modalElement) => {
@@ -259,87 +188,43 @@
                 confirmationCallback = null;
             };
 
+            // Replacement for alert() and confirm()
             const showMessage = (message, isConfirmation = false, okCallback = null) => {
                 confirmMessage.textContent = message;
+                confirmOkBtn.textContent = isConfirmation ? 'Delete' : 'OK'; // Default for confirmation
                 
-                confirmButtons.classList.toggle('hidden', !isConfirmation);
-                messageOkButton.classList.toggle('hidden', isConfirmation);
+                if (isConfirmation) {
+                    confirmButtons.classList.remove('hidden');
+                    messageOkButton.classList.add('hidden');
+                    confirmOkBtn.className = 'bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-md transition duration-150';
+                } else {
+                    confirmButtons.classList.add('hidden');
+                    messageOkButton.classList.remove('hidden');
+                    messageOkBtn.className = 'w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-md transition duration-150';
+                }
 
                 confirmModal.style.visibility = 'visible';
                 confirmModal.classList.add('open');
 
                 if (isConfirmation) {
-                    confirmOkBtn.className = 'bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-md transition duration-150';
+                    // Setup callback for confirmation
                     confirmationCallback = () => {
                         hideConfirmationModal();
                         if (okCallback) okCallback();
                     };
                     confirmOkBtn.addEventListener('click', confirmationCallback, { once: true });
                 } else {
+                    // Setup handler for simple message
                     messageOkBtn.onclick = hideConfirmationModal;
                 }
             };
 
-            // --- DATA & RENDERING ---
-
-            function getActionButtonsHTML(docId) {
-                return `
-                    <div class="flex space-x-2" data-doc-id="${docId}">
-                        <button class="btn edit-btn bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-semibold py-1 px-3 rounded-md transition duration-150 text-xs">Edit</button>
-                        <button class="btn delete-btn bg-red-600 hover:bg-red-700 text-white font-semibold py-1 px-3 rounded-md transition duration-150 text-xs">Delete</button>
-                    </div>
-                `;
-            }
-            
-            function renderStudents(students) {
-                // Clear the table body
-                studentTableBody.innerHTML = '';
-                
-                if (students.length === 0) {
-                    emptyMessage.classList.remove('hidden');
-                } else {
-                    emptyMessage.classList.add('hidden');
-                    
-                    students.forEach(student => {
-                        const newRow = studentTableBody.insertRow();
-                        newRow.classList.add('hover:bg-gray-50', 'transition', 'duration-150');
-                        
-                        // Store the student ID for actions
-                        newRow.dataset.docId = student.id; 
-
-                        // ID (MySQL Primary Key)
-                        newRow.insertCell().textContent = student.id;
-                        // Name
-                        newRow.insertCell().textContent = student.name;
-                        // Age
-                        newRow.insertCell().textContent = student.age;
-
-                        // Action Cell
-                        const actionCell = newRow.insertCell();
-                        actionCell.innerHTML = getActionButtonsHTML(student.id);
-                    });
-                }
-            }
-
-            // Function to load students from the API
-            async function loadStudents() {
-                // Clear the table and show loading indicator
-                studentTableBody.innerHTML = '<tr id="loadingRow"><td colspan="4" class="text-center py-4 text-gray-500">Refreshing data...</td></tr>';
-                emptyMessage.classList.add('hidden');
-
-                try {
-                    const students = await fetchStudents(); 
-                    renderStudents(students);
-                } catch (error) {
-                    console.error("Error loading students:", error);
-                    studentTableBody.innerHTML = `<tr id="loadingRow"><td colspan="4" class="text-center py-4 text-red-500">Error loading data. Check console for PHP/DB issues.</td></tr>`;
-                }
-            }
-
             // --- UI ELEMENT LISTENERS ---
 
+            // Open Create Modal
             document.getElementById('openModalBtn').addEventListener('click', () => openModal(createModal));
 
+            // Close Modal handlers (using data-attribute for generalization)
             document.querySelectorAll('[data-close-modal]').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const modalId = e.target.dataset.closeModal;
@@ -347,18 +232,60 @@
                     if (modalElement) closeModal(modalElement);
                 });
             });
+            // --- Redirect "Users" button to index.php ---
+document.querySelector('.btn.bg-cyan-500').addEventListener('click', () => {
+    window.location.href = 'index.php';
+});
 
+            // Close modal when clicking outside the content
             [createModal, editModal].forEach(m => {
                 m.addEventListener('click', (e) => {
                     if (e.target === m) closeModal(m);
                 });
             });
 
+            // Confirmation Modal cancel listener
             confirmCancelBtn.addEventListener('click', hideConfirmationModal);
 
 
-            // --- CREATE HANDLER (POST to PHP) ---
-            createForm.addEventListener('submit', async (e) => {
+
+            // --- DATA MANIPULATION FUNCTIONS ---
+
+            // Function to create the action buttons HTML
+            function getActionButtonsHTML() {
+                return `
+                    <div class="flex space-x-2">
+                        <button class="btn edit-btn bg-yellow-400 hover:bg-yellow-500 text-gray-800 font-semibold py-1 px-3 rounded-md transition duration-150 text-xs">Edit</button>
+                        <button class="btn delete-btn bg-red-600 hover:bg-red-700 text-white font-semibold py-1 px-3 rounded-md transition duration-150 text-xs">Delete</button>
+                    </div>
+                `;
+            }
+
+            // Function to insert a new row
+            function addStudentRow(id, name, age) {
+                if (emptyMessage) emptyMessage.classList.add('hidden');
+
+                const newRow = studentTableBody.insertRow();
+                newRow.classList.add('hover:bg-gray-50', 'transition', 'duration-150');
+
+                // Store data attributes for easy retrieval during editing
+                newRow.dataset.id = id;
+                newRow.dataset.name = name;
+                newRow.dataset.age = age;
+
+                // ID
+                newRow.insertCell().textContent = id;
+                // Name
+                newRow.insertCell().textContent = name;
+                // Age
+                newRow.insertCell().textContent = age;
+
+                // Action Cell
+                const actionCell = newRow.insertCell();
+                actionCell.innerHTML = getActionButtonsHTML();
+            }
+              // --- CREATE HANDLER ---
+            createForm.addEventListener('submit', (e) => {
                 e.preventDefault();
 
                 const nameInput = document.getElementById('createStudentName');
@@ -368,102 +295,111 @@
                 const age = parseInt(ageInput.value, 10);
 
                 if (name && !isNaN(age) && age > 0) {
+                    addStudentRow(studentIdCounter, name, age);
+                    studentIdCounter++; // Increment ID for next student
                     closeModal(createModal);
-                    try {
-                        const result = await createStudentApi(name, age);
-                        if (result.success) {
-                            showMessage(`Student '${name}' saved successfully! (ID: ${result.id})`, false);
-                            loadStudents(); // Refresh table
-                        } else {
-                            throw new Error(result.message || "Failed to save student.");
-                        }
-                    } catch (e) {
-                        console.error("Error adding student: ", e);
-                        showMessage("Failed to save student. Check console and API response.", false);
-                    }
+                    showMessage(`Student '${name}' added successfully!`, false);
                 } else {
                     showMessage("Please enter valid name and age.", false);
                 }
             });
 
-            // --- EDIT HANDLER (Populate and Submit Update - POST to PHP) ---
+            // --- EDIT HANDLER (Populate and Submit) ---
             
-            const openEditModal = (docId, name, age) => {
-                currentEditingDocId = docId;
+            // Function to populate and open Edit Modal
+            const openEditModal = (row) => {
+                currentEditingRow = row;
                 
-                document.getElementById('editStudentDocId').value = docId;
+                // Get data from row's data attributes
+                const id = row.dataset.id;
+                const name = row.dataset.name;
+                const age =
+            row.dataset.age;
+
+                // Populate the edit form fields
+                document.getElementById('editStudentId').value = id;
                 document.getElementById('editStudentName').value = name;
                 document.getElementById('editStudentAge').value = age;
 
                 openModal(editModal);
             };
 
-            editForm.addEventListener('submit', async (e) => {
+            // Edit Form Submission
+            editForm.addEventListener('submit', (e) => {
                 e.preventDefault();
 
-                const id = document.getElementById('editStudentDocId').value;
                 const updatedName = document.getElementById('editStudentName').value.trim();
                 const updatedAge = parseInt(document.getElementById('editStudentAge').value, 10);
 
-                if (updatedName && !isNaN(updatedAge) && updatedAge > 0 && id) {
-                    closeModal(editModal);
+                if (updatedName && !isNaN(updatedAge) && updatedAge > 0 && currentEditingRow) {
+                    // 1. Update the display cells
+                    currentEditingRow.cells[1].textContent = updatedName;
+                    currentEditingRow.cells[2].textContent = updatedAge;
+                    
+                    // 2. Update the data attributes on the row
+                    currentEditingRow.dataset.name = updatedName;
+                    currentEditingRow.dataset.age = updatedAge;
 
-                    try {
-                        const result = await updateStudentApi(id, updatedName, updatedAge);
-                        if (result.success) {
-                            showMessage(`Record for ID ${id} updated!`, false);
-                            loadStudents(); // Refresh table
-                        } else {
-                            throw new Error(result.message || "Failed to update student.");
-                        }
-                    } catch (e) {
-                        console.error("Error updating student: ", e);
-                        showMessage("Failed to update student. Check console and API response.", false);
-                    } finally {
-                        currentEditingDocId = null;
-                    }
+                    closeModal(editModal);
+                    showMessage(`Record for ID ${currentEditingRow.dataset.id} updated!`, false);
+                    currentEditingRow = null;
                 } else {
                     showMessage("Please ensure name and age are valid.", false);
                 }
             });
 
 
-            // --- TABLE ACTION HANDLER (Delegation - POST to PHP) ---
+            // --- TABLE ACTION HANDLER (Delegation) ---
             studentTableBody.addEventListener('click', (event) => {
                 const target = event.target;
                 const row = target.closest('tr');
-                const id = row?.dataset.docId; 
-                
-                if (!id) return; 
 
-                const studentName = row.cells[1].textContent;
+                if (!row) return;
+
+                const studentId = row.dataset.id;
+                const studentName = row.dataset.name;
 
                 if (target.classList.contains('delete-btn')) {
-                    // DELETE functionality
-                    showMessage(`Are you sure you want to delete student ID ${id} (${studentName})?`, true, async () => {
-                        try {
-                            const result = await deleteStudentApi(id);
-                             if (result.success) {
-                                showMessage(`Student record for ${studentName} was deleted.`, false);
-                                loadStudents(); // Refresh table
-                            } else {
-                                throw new Error(result.message || "Failed to delete student.");
-                            }
-                        } catch (e) {
-                            console.error("Error deleting student: ", e);
-                            showMessage("Failed to delete student. Check console and API response.", false);
+                    // DELETE functionality using custom confirmation modal
+                    showMessage(`Are you sure you want to delete student ID ${studentId} (${studentName})? This action cannot be undone.`, true, () => {
+                        // Action to perform on 'Delete' click
+                        row.remove();
+                        // Check if the table is empty after deletion
+                        if (studentTableBody.rows.length === 0 && emptyMessage) {
+                            emptyMessage.classList.remove('hidden');
                         }
+                        showMessage(`Student record for ${studentName} was deleted.`, false);
                     });
                 } else if (target.classList.contains('edit-btn')) {
-                    // EDIT functionality: get current cell data
-                    const studentAge = row.cells[2].textContent;
-                    openEditModal(id, studentName, studentAge);
+                    // EDIT functionality using custom modal
+                    openEditModal(row);
                 }
             });
 
-            // Load initial data on startup
-            loadStudents();
         });
-    </script>
+        // fecth the data to database
+        fetch('create_student.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, age })
+})
+.then(res => res.json())
+.then(data => {
+    if (data.success) {
+        // Use the ID returned from database
+        addStudentRow(data.student.id, data.student.name, data.student.age);
+        closeModal(createModal);
+        showMessage(`Student '${data.student.name}' added successfully!`, false);
+    } else {
+        showMessage(data.message, false);
+    }
+})
+.catch(err => {
+    console.error(err);
+    showMessage('Error saving student to database.', false);
+});
+</script>
+
+   
 </body>
 </html>
