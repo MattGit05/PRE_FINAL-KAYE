@@ -1,0 +1,134 @@
+/* Basic Reset and Global Styles */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4; /* Light background for the page */
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+}
+
+.container {
+    background-color: #fff;
+    width: 90%;
+    max-width: 1000px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Subtle shadow for the main container */
+    border-radius: 5px;
+    overflow: hidden; /* Ensures the header background is contained */
+}
+
+/* Header Styling */
+.app-header {
+    background-color: #333; /* Dark background */
+    color: #fff;
+    padding: 20px 0;
+    text-align: center;
+}
+
+.app-header h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: normal;
+    letter-spacing: 1px;
+}
+
+/* Control Bar (All Students/Welcome/Buttons) */
+.control-bar {
+    padding: 15px 25px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.control-bar h2 {
+    font-size: 1.5em;
+    font-weight: bold;
+    margin: 0;
+}
+
+.user-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px; /* Space between controls */
+}
+
+/* Button Styling */
+.btn {
+    border: none;
+    padding: 8px 15px;
+    cursor: pointer;
+    font-weight: bold;
+    border-radius: 4px;
+    transition: opacity 0.2s;
+    white-space: nowrap; /* Keep button text from wrapping */
+}
+
+.btn:hover {
+    opacity: 0.8;
+}
+
+.btn-blue {
+    background-color: #007bff; /* Blue for Create */
+    color: white;
+}
+
+.btn-cyan {
+    background-color: #17a2b8; /* Cyan/Teal for Users */
+    color: white;
+}
+
+.btn-pink {
+    background-color: #dc3545; /* Red/Pink for Logout */
+    color: white;
+    padding: 8px 10px; /* Adjust padding to match the image's Logout button */
+    font-size: 0.9em;
+}
+
+.btn-yellow {
+    background-color: #ffc107; /* Yellow/Orange for Edit */
+    color: #333;
+    font-size: 0.85em;
+    padding: 5px 10px;
+}
+
+.btn-red {
+    background-color: #dc3545; /* Red for Delete */
+    color: white;
+    font-size: 0.85em;
+    padding: 5px 10px;
+}
+
+/* Table Styling */
+.data-table-container {
+    padding: 20px 25px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+thead th {
+    text-align: left;
+    padding-bottom: 10px;
+    font-weight: bold;
+    color: #555;
+}
+
+tbody td {
+    padding: 12px 0;
+    border-top: 1px solid #eee;
+    color: #333;
+}
+
+/* Specific column widths for better layout mimicry */
+thead th:nth-child(1), tbody td:nth-child(1) { width: 5%; } /* ID */
+thead th:nth-child(3), tbody td:nth-child(3) { width: 10%; } /* Age */
+thead th:nth-child(4), tbody td:nth-child(4) { width: 15%; } /* Action */
+
+/* Action cell button grouping */
+tbody td:last-child {
+    display: flex;
+    gap: 5px;
+}
